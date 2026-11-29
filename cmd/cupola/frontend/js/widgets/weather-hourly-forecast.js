@@ -106,6 +106,14 @@
   function bindRows(container, hours) {
     if (!container.querySelectorAll) return;
     container.querySelectorAll('.hourly-period').forEach(row => {
+      const img = row.querySelector('.hp-icon');
+      if (img) {
+        img.addEventListener('error', () => {
+          row.classList.remove('has-icon');
+          row.classList.add('no-icon');
+          img.hidden = true;
+        });
+      }
       row.addEventListener('click', () => {
         const idx = Number(row.dataset.hourIndex);
         if (Number.isFinite(idx) && hours[idx]) openDetail(hours[idx]);
@@ -147,7 +155,7 @@
           return `
             <div class="hourly-period ${hasIcon ? 'has-icon' : 'no-icon'}" data-hour-index="${idx}" role="button" tabindex="0" title="${esc(fmtDateTime(h.starts_at))}">
               <span class="hp-time">${esc(fmtTime(h.starts_at))}</span>
-              <span class="hp-icon-wrap">${hasIcon ? `<img class="hp-icon" src="${esc(h.icon_url)}" alt="${esc(h.condition)}" loading="lazy" onerror="const row=this.closest('.hourly-period');row?.classList.remove('has-icon');row?.classList.add('no-icon');this.hidden=true">` : ''}</span>
+              <span class="hp-icon-wrap">${hasIcon ? `<img class="hp-icon" src="${esc(h.icon_url)}" alt="${esc(h.condition)}" loading="lazy">` : ''}</span>
               <span class="hp-condition">${esc(h.condition || '')}</span>
               <span class="hp-temp">${displayTemp(h)}</span>
               <span class="hp-pop">${h.precip_chance == null ? '' : `${h.precip_chance}%`}</span>
