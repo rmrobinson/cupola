@@ -47,4 +47,4 @@ screenshots:
 
 clean:
 	rm -rf $(FRONTEND_VENDOR)
-	rm -f cupola
+	rm -f cupola cupolad
