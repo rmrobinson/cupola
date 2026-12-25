@@ -13,7 +13,7 @@ node --test test/frontend/*.test.js         # frontend tests
 make lint                                   # golangci-lint run ./...
 ```
 
-Before you call a change done, run `go test ./...`, run `make lint`, and run the frontend tests if you touched `cmd/cupola/frontend/`.
+Before you call a change done, run `go test ./...`, run `make lint`, and run the frontend tests if you touched `cmd/cupola/frontend/`. CI (`.github/workflows/ci.yml`) runs the build, `go vet`, the Go tests, and the frontend tests on every pull request.
 
 - The binary is `cupolad` (the systemd service name). The command package is `cmd/cupola`.
 - The frontend has no bundler or build step. It is embedded from `cmd/cupola/frontend/`.
