@@ -1,39 +1,58 @@
-# Cupola Agent Context
+# AGENTS.md
 
-Cupola is a Go 1.26 single-binary ambient dashboard. The backend lives under `internal/`, the entry point is `cmd/cupola/main.go`, and the embedded vanilla JS/CSS frontend lives under `cmd/cupola/frontend/`.
+Instructions for coding agents working in this repository. `CLAUDE.md` imports this file, so edit this one. Read `README.md` for what Cupola is, the collector inventory, and the API surface. `docs/cupola-spec.md` is the original design spec.
 
 ## Commands
 
-- Build: `make build`
-- Go tests: `go test ./...`
-- Frontend JS tests: `node --test test/frontend/*.test.js`
-- Lint: `make lint`
-- Frontend dependencies: `make vendor-frontend`
+```bash
+make build                                  # vendors frontend libs if needed, builds ./cupolad
+./cupolad -config config.yaml               # run; start from config.example.yaml
+go test ./...                               # all Go tests (also: make test)
+go test ./internal/collector/envcanada/...  # one package
+node --test test/frontend/*.test.js         # frontend tests
+make lint                                   # golangci-lint run ./...
+```
 
-The frontend has no bundler or build step. Vendor libraries in `cmd/cupola/frontend/js/vendor/` are generated and gitignored.
+Before you call a change done, run `go test ./...`, run `make lint`, and run the frontend tests if you touched `cmd/cupola/frontend/`. CI (`.github/workflows/ci.yml`) runs the build, `go vet`, the Go tests, and the frontend tests on every pull request.
 
-## Backend Conventions
+- The binary is `cupolad` (the systemd service name). The command package is `cmd/cupola`.
+- The frontend has no bundler or build step. It is embedded from `cmd/cupola/frontend/`.
+- `cmd/cupola/frontend/js/vendor/` is generated and gitignored. To upgrade it, bump the version variables in `Makefile` and run `make vendor-frontend`.
 
-- Collectors implement `internal/collector.Collector` and publish normalized domain state through `store.StateStore`.
-- Collector packages should expose only runtime construction APIs, usually `New(...)`, plus intentional option/config types. Keep provider SDK clients, adapters, request helpers, and test/dependency-injection constructors private to the collector package.
-- Do not export functions that accept or return unexported types or interfaces. Same-package tests may use private `newWith...` helpers for fake-client injection instead of widening the public collector API.
-- Only one collector may own each `domain.DomainType`; duplicate registration is fatal.
-- Any collector that depends on internet reachability must implement `SetNetCheck(func() bool)` and skip internet fetches while the checker reports down. `cmd/cupola/main.go` wires this automatically for collectors that expose the method. Local LAN collectors do not need to be gated by the internet checker.
-- SQLite stores profiles, notes, GTFS schedule/cache data, and transit agency config. Do not use it as general sensor, alert, or time-series storage.
-- Transit collectors are always registered so agencies can be managed dynamically through the API without restart.
-- Parameterized transit arrivals are keyed as `{agency}:{route}:{stop_id}`.
+## Collectors
 
-## Frontend Conventions
+- Only one collector may own each `domain.DomainType`. Registering a second one is fatal at startup. `weather.current` has three possible sources and `main.go` picks the first one enabled: weatherserver, then Ecowitt, then Environment Canada.
+- Notes, astro, and transit collectors are always registered. Transit agencies are managed through the API at runtime without a restart.
+- A collector that reaches the public internet must implement `SetNetCheck(func() bool)` and skip fetches while the check reports down. `main.go` wires this up automatically. LAN sources (Ecowitt, dump1090/readsb, weatherserver) are not gated.
+- A collector that polls for a widget domain must implement `collector.SubscriptionNotifiable`:
+  - Give it a `wake chan struct{}` with a buffer of 1, selected next to the ticker. `OnSubscription()` sends without blocking (`select { case c.wake <- struct{}{}: default: }`), so repeated subscriptions collapse into one refresh.
+  - Aggregate collectors (RSS, municipal, waterway) need one wake channel per source, and `OnSubscription()` nudges all of them.
+  - Check `SetNetCheck` on the wake path as well as the ticker path.
+- Parameterized domains fetch data only for active subscriptions. `transit.arrivals` is keyed `{agency}:{route}:{stop_id}`.
+- Keep a collector package's exports minimal: usually `New(...)` plus deliberate option/config types. Provider clients, adapters, and request helpers stay private. Don't export functions that take or return unexported types. Tests inject fakes through private `newWith...` helpers, as `internal/collector/googlepollen` does.
+- To add a municipality, add a parser sub-package under `internal/collector/municipal/`, not a new collector type. To add a waterway source, implement `GaugeSource`.
+- SQLite holds only profiles, notes, transit agency config, and the GTFS cache. Don't store sensor, alert, or time-series data in it.
+- Before writing or changing a parser, fetch the real source (`curl` the URL, or dump the device JSON) and build test fixtures from it. Guessing the payload shape has cost several rewrites here.
 
-- Widgets register into `window.CupolaWidgets`; modules are plain browser JS globals.
-- Widget flow: initial state snapshot, subscription registration, SSE updates, cleanup on removal.
-- Escape user/source text before interpolating HTML; many widgets use a local `esc()` helper.
-- Frontend refactors and updates must consider both desktop and mobile layouts. Verify grid/widget sizing, overflow, and interaction ergonomics at phone, tablet, and desktop widths.
-- Mouse and touch inputs are both first-class. Drag, resize, scrolling, buttons, menus, and config controls should work with pointer/mouse and coarse touch input without hidden or desktop-only affordances.
+## Frontend
 
-## Current Status
+- No framework. Widgets are plain browser globals that register into `window.CupolaWidgets`. Copy the shape of an existing widget in `cmd/cupola/frontend/js/widgets/`.
+- Every layout change must work at phone, tablet, and desktop widths, with both mouse and touch input: drag, resize, scroll, menus, and config controls. Desktop-only affordances (hover-only controls, for example) don't count.
+- `municipal.events` is deliberately excluded from the alerts widget. It has its own widget.
 
-- `config.example.yaml` exists and is the canonical sample config.
-- Waterway collection is implemented and wired, including GRCA parser registration and optional promotion into `municipal.alerts`.
-- IMAP dispatcher/handlers and the house camera collector are still planned/deferred.
-- PWA files exist; verify offline behavior before treating PWA work as complete.
+## Security
+
+- Escape any user or source text before putting it into HTML. Most widgets have a local `esc()` helper.
+- The CSP blocks inline handlers and inline scripts. Use `addEventListener` instead of `onerror=` or `onclick=` attributes.
+- Provider-hosted images need their origin added to `server.csp_img_src` in config.
+- Secrets go in config through `${ENV_VAR}` interpolation. Never commit real keys. `*local.config.yaml` is gitignored for local configs.
+
+## Git and Pull Requests
+
+- Work on a branch and merge through a GitHub pull request. Don't commit directly to `main`.
+- Commit subjects are short, imperative, and capitalized, for example `Add on511 API key support and rate limiting`.
+- Anchor root-level paths in `.gitignore`: write `/cupola`, not `cupola`. The unanchored form also ignores `cmd/cupola/`.
+
+## Not Built Yet
+
+The config model has `collectors.imap` and `collectors.house` sections, and the `home` domain type exists, but the IMAP dispatcher, the IMAP handlers, and the house camera collector are not implemented. Don't assume they work. PWA offline behaviour is also unverified.

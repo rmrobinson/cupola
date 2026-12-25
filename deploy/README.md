@@ -28,7 +28,7 @@ sudo deploy/install.sh --build
 To install a specific binary:
 
 ```sh
-sudo deploy/install.sh --binary ./cupola
+sudo deploy/install.sh --binary ./cupolad
 ```
 
 Existing `/etc/cupolad/config.yaml` files are preserved by default. To replace

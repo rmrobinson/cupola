@@ -59,8 +59,7 @@ test('weather hourly forecast widget renders populated data and icon URL', () =>
   assert.doesNotMatch(container.innerHTML, /Feels/);
   assert.match(container.innerHTML, /SW 20 km\/h G 40/);
   assert.match(container.innerHTML, /https:\/\/weather\.gc\.ca\/weathericons\/small\/09\.png/);
-  assert.match(container.innerHTML, /classList\.remove\('has-icon'\)/);
-  assert.match(container.innerHTML, /classList\.add\('no-icon'\)/);
+  assert.doesNotMatch(container.innerHTML, /onerror=/);
 });
 
 test('weather hourly forecast widget renders empty state', () => {
@@ -252,9 +251,20 @@ test('weather hourly forecast widget opens local detail on row click', () => {
   const file = path.join(__dirname, '../../cmd/cupola/frontend/js/widgets/weather-hourly-forecast.js');
   vm.runInContext(fs.readFileSync(file, 'utf8'), context);
   const widget = context.window.CupolaWidgets[0];
+  const classes = new Set(['hourly-period', 'has-icon']);
+  const img = {
+    hidden: false,
+    handlers: {},
+    addEventListener(name, fn) { this.handlers[name] = fn; },
+  };
   const row = {
     dataset: { hourIndex: '0' },
     handlers: {},
+    classList: {
+      add: c => classes.add(c),
+      remove: c => classes.delete(c),
+    },
+    querySelector: sel => (sel === '.hp-icon' ? img : null),
     addEventListener(name, fn) { this.handlers[name] = fn; },
   };
   const container = {
@@ -280,4 +290,9 @@ test('weather hourly forecast widget opens local detail on row click', () => {
     JSON.stringify(context.window.CupolaDetails.shown.fields.map(f => f.key)),
     JSON.stringify(['starts_at', 'ends_at', 'condition', 'temperature', 'precip_chance', 'wind_speed'])
   );
+
+  img.handlers.error();
+  assert.equal(img.hidden, true);
+  assert.equal(classes.has('has-icon'), false);
+  assert.equal(classes.has('no-icon'), true);
 });

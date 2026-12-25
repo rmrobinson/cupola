@@ -29,7 +29,10 @@ The project is built around local ownership: configure the place, choose the dat
 | `astro` | `astro` | Local ephemeris calculations for sunrise, sunset, solar noon, moon phase, moonrise, and moonset. |
 | `notes` | `notes` | Local SQLite shared notes. |
 | `waste.collection` | `waste.collection` | Local JSON waste schedule file with configurable week rollover day. |
-| `ecowitt.current` | `weather.current` | Local Ecowitt GW2000-compatible weather station API. |
+| `weatherserver.current` | `weather.current` | Local weather-server gRPC stream (optional TLS). Highest-priority `weather.current` source. |
+| `weatherserver.rain` | `weather.rain_accumulation` | Weather-server rainfall totals for the lawn-watering widget, keyed by subscribed day of week. |
+| `ecowitt.current` | `weather.current` | Local Ecowitt GW2000-compatible weather station API. Used when weather-server is not enabled. |
+| `envcanada.current` | `weather.current` | Environment Canada current conditions. Fallback when no local station is configured. |
 | `envcanada.forecast` | `weather.forecast` | Environment Canada forecast feeds using nearest-station discovery or a configured station override. |
 | `envcanada.hourly_forecast` | `weather.forecast.hourly` | Environment Canada hourly forecast page data. |
 | `envcanada.alerts` | `weather.alerts` | Environment Canada weather alert feeds. |
@@ -82,12 +85,13 @@ Details dashboard with map, cameras, transit, hourly forecast, rainfall, waterwa
 - `internal/api/` exposes REST, SSE, admin, profile, note, transit, detail, config, and tile routes.
 - `cmd/cupola/frontend/` is static HTML/CSS/JS embedded into the binary. Widgets register into `window.CupolaWidgets`; PWA files live alongside the frontend as `manifest.json`, `sw.js`, and app icons.
 
-Only one collector may own a domain type. Duplicate domain registration is fatal at startup.
+Only one collector may own a domain type. Duplicate domain registration is fatal at startup. For `weather.current`, Cupola picks the first enabled source in this order: weather-server, Ecowitt, Environment Canada.
 
 ## API Surface
 
 - `GET /api/v1/domains` lists active domains.
 - `GET /api/v1/state/{domain}` returns the current state snapshot for a domain.
+- `GET /api/v1/details/{domain}` returns the detail payload for domains that support one.
 - `GET /api/v1/stream` opens the SSE stream for domain updates and collector health events.
 - `POST /api/v1/subscriptions` and `DELETE /api/v1/subscriptions/{widget_id}` manage widget-specific data needs.
 - `GET/POST/DELETE /api/v1/profiles` plus import/export routes manage dashboard profiles.
@@ -128,7 +132,7 @@ Build and run:
 
 ```sh
 make build
-./cupola -config config.yaml
+./cupolad -config config.yaml
 ```
 
 Open the dashboard:
@@ -157,19 +161,23 @@ Important config sections:
 
 Sensitive values can be supplied with environment variable interpolation such as `${GOOGLE_POLLEN_API_KEY}` or `${IMAP_PASSWORD}`.
 
-Network behavior is documented in `docs/collector-network-requirements.md`. Local collectors such as `astro`, `notes`, `waste.collection`, `ecowitt.current`, and `dump1090` do not require public internet access.
+Network behavior is documented in `docs/collector-network-requirements.md`. Local collectors such as `astro`, `notes`, `waste.collection`, `weatherserver`, `ecowitt.current`, and `dump1090` do not require public internet access.
 
 ## Common Commands
 
 ```sh
-make build
-go test ./...
+make build              # builds ./cupolad
+make test               # go test ./...
 node --test test/frontend/*.test.js
 make lint
 make screenshots SCREENSHOT_BASE_URL=http://localhost:8181
 ```
 
-The screenshot target seeds two example profiles from `docs/examples/` into a running app and captures kiosk-mode PNGs with Playwright. The PNGs are written to `docs/screenshots/`.
+The screenshot target seeds two example profiles from `docs/examples/` into a running app and uses Playwright to capture kiosk-mode screenshots, saved as `docs/screenshots/basic-dashboard.png` and `docs/screenshots/operations-dashboard.png`. The weather and details screenshots shown above were taken by hand from a live deployment.
+
+## Contributing
+
+Agent and contributor conventions (collector patterns, the connectivity gate, subscription wakeups, frontend rules) are in `AGENTS.md`. Run `make test`, the frontend tests, and `make lint` before opening a pull request.
 
 ## Deployment
 
