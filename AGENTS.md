@@ -13,7 +13,7 @@ node --test test/frontend/*.test.js         # frontend tests
 make lint                                   # golangci-lint run ./...
 ```
 
-Before you call a change done, run `go test ./...`, run `make lint`, and run the frontend tests if you touched `cmd/cupola/frontend/`. CI (`.github/workflows/ci.yml`) runs the build, `go vet`, the Go tests, and the frontend tests on every pull request.
+Before you call a change done, run `go test ./...`, run `make lint`, and run the frontend tests if you touched `cmd/cupola/frontend/`. CI (`.github/workflows/ci.yml`) runs the build, `go vet`, the Go tests, the frontend tests, and golangci-lint (pinned to v2.16.0) on every pull request.
 
 - The binary is `cupolad` (the systemd service name). The command package is `cmd/cupola`.
 - The frontend has no bundler or build step. It is embedded from `cmd/cupola/frontend/`.
@@ -49,7 +49,7 @@ Before you call a change done, run `go test ./...`, run `make lint`, and run the
 
 ## Git and Pull Requests
 
-- Work on a branch and merge through a GitHub pull request. Don't commit directly to `main`.
+- Work on a branch and merge through a GitHub pull request. `main` is protected: PRs are squash-merged only, and CI must pass.
 - Commit subjects are short, imperative, and capitalized, for example `Add on511 API key support and rate limiting`.
 - Anchor root-level paths in `.gitignore`: write `/cupola`, not `cupola`. The unanchored form also ignores `cmd/cupola/`.
 

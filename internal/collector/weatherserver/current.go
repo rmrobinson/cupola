@@ -92,7 +92,7 @@ func (c *CurrentCollector) runStream(ctx context.Context) (wasConnected bool, _ 
 	if err != nil {
 		return false, fmt.Errorf("dial %s: %w", c.address, err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	client := weatherv1.NewWeatherServiceClient(conn)
 	stream, err := client.StreamReadings(ctx, &weatherv1.StreamRequest{})
