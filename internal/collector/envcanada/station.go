@@ -55,18 +55,10 @@ var provinceStationCache struct {
 	stations map[string][]ECStation
 }
 
-// getNearestStation returns the lat/lon of the EC reporting station closest to
-// (userLat, userLon).  The result is computed once and cached for the process
+// getNearestStationDetails returns the EC reporting station closest to
+// (userLat, userLon). The result is computed once and cached for the process
 // lifetime after a successful discovery. Failed discovery is intentionally not
 // cached so collectors can recover when internet connectivity returns.
-func getNearestStation(userLat, userLon float64) (lat, lon float64, err error) {
-	station, err := getNearestStationDetails(userLat, userLon)
-	if err != nil {
-		return 0, 0, err
-	}
-	return station.Lat, station.Lon, nil
-}
-
 func getNearestStationDetails(userLat, userLon float64) (ECStation, error) {
 	stationCache.mu.Lock()
 	defer stationCache.mu.Unlock()
@@ -105,14 +97,6 @@ func resolveStationDetails(userLat, userLon float64, override StationOverride) (
 	return discoverStationByCodeDetails(override)
 }
 
-func discoverStationByCode(override StationOverride) (lat, lon float64, err error) {
-	station, err := discoverStationByCodeDetails(override)
-	if err != nil {
-		return 0, 0, err
-	}
-	return station.Lat, station.Lon, nil
-}
-
 func discoverStationByCodeDetails(override StationOverride) (ECStation, error) {
 	code := strings.TrimSpace(override.Code)
 	province := strings.ToUpper(strings.TrimSpace(override.Province))
@@ -132,16 +116,9 @@ func discoverStationByCodeDetails(override StationOverride) (ECStation, error) {
 	return ECStation{}, fmt.Errorf("station_code %q not found in province %s", code, province)
 }
 
-// discoverNearestStation fetches all province pages concurrently, aggregates
-// the embedded station JSON, and returns the closest station to the user.
-func discoverNearestStation(userLat, userLon float64) (lat, lon float64, name string, err error) {
-	station, err := discoverNearestStationDetails(userLat, userLon)
-	if err != nil {
-		return 0, 0, "", err
-	}
-	return station.Lat, station.Lon, station.Name, nil
-}
-
+// discoverNearestStationDetails fetches all province pages concurrently,
+// aggregates the embedded station JSON, and returns the closest station to the
+// user.
 func discoverNearestStationDetails(userLat, userLon float64) (ECStation, error) {
 	type result struct {
 		stations []ECStation
@@ -223,35 +200,6 @@ func provinceStations(province string) ([]ECStation, error) {
 	provinceStationCache.stations[province] = append([]ECStation(nil), stations...)
 	provinceStationCache.mu.Unlock()
 	return stations, nil
-}
-
-func allStations() ([]ECStation, error) {
-	type result struct {
-		stations []ECStation
-		err      error
-	}
-	ch := make(chan result, len(allProvinces))
-	for _, prov := range allProvinces {
-		prov := prov
-		go func() {
-			stations, err := provinceStations(prov)
-			ch <- result{stations: stations, err: err}
-		}()
-	}
-	var all []ECStation
-	var errs []string
-	for range allProvinces {
-		r := <-ch
-		if r.err != nil {
-			errs = append(errs, r.err.Error())
-			continue
-		}
-		all = append(all, r.stations...)
-	}
-	if len(all) == 0 {
-		return nil, fmt.Errorf("no stations found: %s", strings.Join(errs, "; "))
-	}
-	return all, nil
 }
 
 // fetchProvinceStations downloads one province page and extracts its embedded

@@ -98,7 +98,6 @@ func TestSDKAdapterBuildsLookupRequest(t *testing.T) {
 }
 
 func TestMapResponseSelectsCurrentByUTCDateAndAggregates(t *testing.T) {
-	loc, _ := time.LoadLocation("America/Toronto")
 	resp := &pollen.LookupForecastResponse{
 		RegionCode: "CA",
 		DailyInfo: []*pollen.DayInfo{
@@ -114,7 +113,7 @@ func TestMapResponseSelectsCurrentByUTCDateAndAggregates(t *testing.T) {
 			dayInfo(2026, 6, 7, []*pollen.PollenTypeInfo{typeInfo("GRASS", "Grass", true, 1, "Very low", "", 0, 1, 0)}, nil),
 		},
 	}
-	state := mapResponse(resp, time.Date(2026, 6, 6, 15, 0, 0, 0, time.UTC), loc)
+	state := mapResponse(resp, time.Date(2026, 6, 6, 15, 0, 0, 0, time.UTC))
 	if state.RegionCode != "CA" || state.Source != sourceName {
 		t.Fatalf("unexpected state metadata: %+v", state)
 	}
@@ -139,7 +138,6 @@ func TestMapResponseSelectsCurrentByUTCDateAndAggregates(t *testing.T) {
 }
 
 func TestMapResponseAggregateTieBreakUsesStableCodeOrder(t *testing.T) {
-	loc, _ := time.LoadLocation("America/Toronto")
 	resp := &pollen.LookupForecastResponse{
 		DailyInfo: []*pollen.DayInfo{
 			dayInfo(2026, 6, 6,
@@ -151,7 +149,7 @@ func TestMapResponseAggregateTieBreakUsesStableCodeOrder(t *testing.T) {
 				nil),
 		},
 	}
-	state := mapResponse(resp, time.Date(2026, 6, 6, 15, 0, 0, 0, time.UTC), loc)
+	state := mapResponse(resp, time.Date(2026, 6, 6, 15, 0, 0, 0, time.UTC))
 	if state.Current == nil || state.Current.Aggregate == nil {
 		t.Fatalf("current aggregate missing: %+v", state.Current)
 	}
@@ -161,7 +159,6 @@ func TestMapResponseAggregateTieBreakUsesStableCodeOrder(t *testing.T) {
 }
 
 func TestMapResponsePlantAggregateTieBreakUsesStableCodeOrder(t *testing.T) {
-	loc, _ := time.LoadLocation("America/Toronto")
 	resp := &pollen.LookupForecastResponse{
 		DailyInfo: []*pollen.DayInfo{
 			dayInfo(2026, 6, 6,
@@ -172,7 +169,7 @@ func TestMapResponsePlantAggregateTieBreakUsesStableCodeOrder(t *testing.T) {
 				}),
 		},
 	}
-	state := mapResponse(resp, time.Date(2026, 6, 6, 15, 0, 0, 0, time.UTC), loc)
+	state := mapResponse(resp, time.Date(2026, 6, 6, 15, 0, 0, 0, time.UTC))
 	if state.Current == nil || state.Current.Aggregate == nil {
 		t.Fatalf("current aggregate missing: %+v", state.Current)
 	}
@@ -182,10 +179,9 @@ func TestMapResponsePlantAggregateTieBreakUsesStableCodeOrder(t *testing.T) {
 }
 
 func TestMapResponseSelectsUTCDateAfterLocalEvening(t *testing.T) {
-	loc, _ := time.LoadLocation("America/Toronto")
 	state := mapResponse(&pollen.LookupForecastResponse{
 		DailyInfo: []*pollen.DayInfo{dayInfo(2026, 6, 7, []*pollen.PollenTypeInfo{typeInfo("GRASS", "Grass", true, 2, "Low", "", 0, 1, 0)}, nil)},
-	}, time.Date(2026, 6, 7, 0, 43, 0, 0, time.UTC), loc)
+	}, time.Date(2026, 6, 7, 0, 43, 0, 0, time.UTC))
 	if state.Current == nil || state.Current.Date != "2026-06-07" {
 		t.Fatalf("current = %+v, want UTC day 2026-06-07", state.Current)
 	}
@@ -195,10 +191,9 @@ func TestMapResponseSelectsUTCDateAfterLocalEvening(t *testing.T) {
 }
 
 func TestMapResponseMissingUTCDateHasNoCurrent(t *testing.T) {
-	loc, _ := time.LoadLocation("America/Toronto")
 	state := mapResponse(&pollen.LookupForecastResponse{
 		DailyInfo: []*pollen.DayInfo{dayInfo(2026, 6, 7, []*pollen.PollenTypeInfo{typeInfo("GRASS", "Grass", true, 2, "Low", "", 0, 1, 0)}, nil)},
-	}, time.Date(2026, 6, 6, 15, 0, 0, 0, time.UTC), loc)
+	}, time.Date(2026, 6, 6, 15, 0, 0, 0, time.UTC))
 	if state.Current != nil {
 		t.Fatalf("current = %+v, want nil", state.Current)
 	}
