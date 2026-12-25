@@ -95,7 +95,7 @@ func (c *RainCollector) refresh(ctx context.Context) {
 		c.stateStore.PublishSystem(store.SystemEvent{CollectorID: c.ID(), Status: "error", Message: err.Error()})
 		return
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	client := weatherv1.NewWeatherServiceClient(conn)
 

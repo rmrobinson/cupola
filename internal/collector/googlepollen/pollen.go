@@ -238,11 +238,7 @@ func (c *Collector) Fetch(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	loc, err := time.LoadLocation(c.opts.Timezone)
-	if err != nil {
-		loc = time.UTC
-	}
-	state := mapResponse(resp, c.now().UTC(), loc)
+	state := mapResponse(resp, c.now().UTC())
 	c.mu.Lock()
 	c.state = state
 	c.mu.Unlock()
@@ -251,10 +247,9 @@ func (c *Collector) Fetch(ctx context.Context) error {
 	return nil
 }
 
-func mapResponse(resp *pollen.LookupForecastResponse, now time.Time, loc *time.Location) domain.WeatherPollen {
-	if loc == nil {
-		loc = time.UTC
-	}
+// mapResponse matches the current day by UTC date, because Google returns
+// pollen days as UTC calendar dates.
+func mapResponse(resp *pollen.LookupForecastResponse, now time.Time) domain.WeatherPollen {
 	state := domain.WeatherPollen{
 		StateBase: domain.StateBase{UpdatedAt: now.UTC()},
 		Source:    sourceName,
