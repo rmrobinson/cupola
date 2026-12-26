@@ -33,7 +33,7 @@ collectors:
 	if got == nil || !got.Enabled {
 		t.Fatalf("pollen config = %+v, want enabled", got)
 	}
-	if got.APIKey != "env-key" || got.PollInterval.Duration.String() != "12h0m0s" || got.Days != 5 || got.LanguageCode != "en-CA" {
+	if got.APIKey != "env-key" || got.PollInterval.String() != "12h0m0s" || got.Days != 5 || got.LanguageCode != "en-CA" {
 		t.Fatalf("unexpected pollen config: %+v", got)
 	}
 }
