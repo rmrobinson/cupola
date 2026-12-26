@@ -9,8 +9,8 @@ import (
 	"google.golang.org/grpc"
 
 	"github.com/rmrobinson/cupola/internal/domain"
-	weatherv1 "github.com/rmrobinson/weather-server/proto/weather/v1"
 	"github.com/rmrobinson/cupola/internal/store"
+	weatherv1 "github.com/rmrobinson/weather-server/proto/weather/v1"
 )
 
 // CurrentCollector connects to a weather-server gRPC endpoint and streams

@@ -41,9 +41,9 @@ type MunicipalAlert struct {
 	Severity    AlertSeverity `json:"severity"`
 	Area        *string       `json:"area,omitempty"`
 	// Polygon is a closed ring of [lon, lat] pairs (GeoJSON order) describing the affected area.
-	Polygon     [][]float64   `json:"polygon,omitempty"`
-	StartsAt    *time.Time    `json:"starts_at,omitempty"`
-	EndsAt      *time.Time    `json:"ends_at,omitempty"`
-	URL         *string       `json:"url,omitempty"`
-	PublishedAt time.Time     `json:"published_at"`
+	Polygon     [][]float64 `json:"polygon,omitempty"`
+	StartsAt    *time.Time  `json:"starts_at,omitempty"`
+	EndsAt      *time.Time  `json:"ends_at,omitempty"`
+	URL         *string     `json:"url,omitempty"`
+	PublishedAt time.Time   `json:"published_at"`
 }

@@ -7,13 +7,13 @@ Instructions for coding agents working in this repository. `CLAUDE.md` imports t
 ```bash
 make build                                  # vendors frontend libs if needed, builds ./cupolad
 ./cupolad -config config.yaml               # run; start from config.example.yaml
-go test ./...                               # all Go tests (also: make test)
+go test ./...                               # all Go tests (make test adds -race and the frontend tests)
 go test ./internal/collector/envcanada/...  # one package
 node --test test/frontend/*.test.js         # frontend tests
 make lint                                   # golangci-lint run ./...
 ```
 
-Before you call a change done, run `go test ./...`, run `make lint`, and run the frontend tests if you touched `cmd/cupola/frontend/`. CI (`.github/workflows/ci.yml`) runs the build, `go vet`, the Go tests, the frontend tests, and golangci-lint (pinned to v2.16.0) on every pull request.
+Before you call a change done, run `make check`. It covers everything CI (`.github/workflows/ci.yml`) runs: the build, `go vet`, the Go tests with `-race`, the frontend tests, golangci-lint (config in `.golangci.yml`, version pinned in the workflow), `go mod tidy -diff`, and `govulncheck`. `make fmt` applies gofmt.
 
 - The binary is `cupolad` (the systemd service name). The command package is `cmd/cupola`.
 - The frontend has no bundler or build step. It is embedded from `cmd/cupola/frontend/`.
@@ -45,12 +45,15 @@ Before you call a change done, run `go test ./...`, run `make lint`, and run the
 - Escape any user or source text before putting it into HTML. Most widgets have a local `esc()` helper.
 - The CSP blocks inline handlers and inline scripts. Use `addEventListener` instead of `onerror=` or `onclick=` attributes.
 - Provider-hosted images need their origin added to `server.csp_img_src` in config.
-- Secrets go in config through `${ENV_VAR}` interpolation. Never commit real keys. `*local.config.yaml` is gitignored for local configs.
+- Secrets go in config through `${ENV_VAR}` interpolation. Never commit real keys. `*local.config.yaml` and `*local.test.config.yaml` are gitignored for local configs; `local.test.config.example.yaml` is a starting point.
 
 ## Git and Pull Requests
 
-- Work on a branch and merge through a GitHub pull request. `main` is protected: PRs are squash-merged only, and CI must pass.
-- Commit subjects are short, imperative, and capitalized, for example `Add on511 API key support and rate limiting`.
+- Work on a branch and merge through a GitHub pull request. `main` is protected: PRs are squash-merged only, the branch must be up to date, and the `CI` check must pass.
+- The PR title and body become the commit message on `main`. Keep subjects short, imperative, and capitalized, for example `Add on511 API key support and rate limiting`.
+- Ask for explicit approval before running `git commit`.
+- Never commit agent memory or local agent config (`memory/`, `MEMORY.md`, `.claude/`, `CLAUDE.local.md`) or `.env` files. They are gitignored, and CI fails if any are tracked. Durable project knowledge belongs in this file or `docs/`.
+- `AGENTS.md` is the source of truth for agent guidance; `CLAUDE.md` only imports it.
 - Anchor root-level paths in `.gitignore`: write `/cupola`, not `cupola`. The unanchored form also ignores `cmd/cupola/`.
 
 ## Not Built Yet

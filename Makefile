@@ -4,7 +4,7 @@ PROTOMAPS_LEAFLET_VERSION := 5.1.0
 SCREENSHOT_BASE_URL ?= http://localhost:8181
 SCREENSHOT_DIR := docs/screenshots
 
-.PHONY: build test lint clean vendor-frontend screenshots
+.PHONY: build test lint fmt vuln check clean vendor-frontend screenshots
 
 build: $(FRONTEND_VENDOR)/.stamp
 	go build -o cupolad ./cmd/cupola
@@ -24,10 +24,23 @@ $(FRONTEND_VENDOR)/.stamp:
 	$(MAKE) vendor-frontend
 
 test:
-	go test ./...
+	go test -race ./...
+	node --test test/frontend/*.test.js
 
 lint:
 	golangci-lint run ./...
+
+fmt:
+	golangci-lint fmt ./...
+
+vuln:
+	go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+# Everything CI runs.
+check: build test lint vuln
+	./scripts/check-tracked-files.sh
+	go mod tidy -diff
+	go vet ./...
 
 screenshots:
 	mkdir -p $(SCREENSHOT_DIR)

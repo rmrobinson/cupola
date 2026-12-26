@@ -116,7 +116,7 @@ Development:
 - `curl` for vendoring frontend libraries and screenshot profile seeding.
 - Node.js for frontend tests and screenshot capture.
 - `npx playwright@latest` for `make screenshots`.
-- Optional `golangci-lint` for `make lint`.
+- `golangci-lint` v2 for `make lint` and `make check`.
 
 ## Running This Yourself
 
@@ -167,9 +167,9 @@ Network behavior is documented in `docs/collector-network-requirements.md`. Loca
 
 ```sh
 make build              # builds ./cupolad
-make test               # go test ./...
-node --test test/frontend/*.test.js
+make test               # Go tests with -race, then the frontend tests
 make lint
+make check              # everything CI runs
 make screenshots SCREENSHOT_BASE_URL=http://localhost:8181
 ```
 
@@ -177,7 +177,7 @@ The screenshot target seeds two example profiles from `docs/examples/` into a ru
 
 ## Contributing
 
-Agent and contributor conventions (collector patterns, the connectivity gate, subscription wakeups, frontend rules) are in `AGENTS.md`. Run `make test`, the frontend tests, and `make lint` before opening a pull request.
+Agent and contributor conventions (collector patterns, the connectivity gate, subscription wakeups, frontend rules) are in `AGENTS.md`. Run `make check` before opening a pull request.
 
 ## Deployment
 

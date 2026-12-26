@@ -29,7 +29,6 @@ const (
 
 var client = &http.Client{Timeout: 30 * time.Second}
 
-
 type SourceSpec struct {
 	ID                string
 	Type              string
@@ -123,7 +122,7 @@ func newAPI511Source(spec SourceSpec) (*API511Source, []string) {
 		camerasURL:        camerasURL,
 		roadConditionsURL: roadConditionsURL,
 		publicURL:         publicURL,
-		limiter: rate.NewLimiter(rate.Every(6*time.Second), 10), // 10 calls per 60s per key
+		limiter:           rate.NewLimiter(rate.Every(6*time.Second), 10), // 10 calls per 60s per key
 	}, warnings
 }
 

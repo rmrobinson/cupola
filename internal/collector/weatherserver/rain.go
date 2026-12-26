@@ -10,8 +10,8 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/rmrobinson/cupola/internal/domain"
-	weatherv1 "github.com/rmrobinson/weather-server/proto/weather/v1"
 	"github.com/rmrobinson/cupola/internal/store"
+	weatherv1 "github.com/rmrobinson/weather-server/proto/weather/v1"
 )
 
 // RainCollector queries QueryRainAccumulation for every active subscription
