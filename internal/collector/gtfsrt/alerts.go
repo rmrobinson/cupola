@@ -102,21 +102,7 @@ func (c *AlertsCollector) fetch() {
 				}
 			}
 
-			var startsAt, endsAt *time.Time
-			for _, ap := range alert.GetActivePeriod() {
-				if s := ap.GetStart(); s > 0 {
-					t := time.Unix(int64(s), 0)
-					if startsAt == nil || t.Before(*startsAt) {
-						startsAt = &t
-					}
-				}
-				if e := ap.GetEnd(); e > 0 {
-					t := time.Unix(int64(e), 0)
-					if endsAt == nil || t.After(*endsAt) {
-						endsAt = &t
-					}
-				}
-			}
+			startsAt, endsAt := alertWindow(alert)
 
 			alerts = append(alerts, domain.TransitAlert{
 				ID:             id,
@@ -188,4 +174,37 @@ func severityFromEffect(e pb.Alert_Effect) domain.AlertSeverity {
 	default:
 		return domain.SeverityInfo
 	}
+}
+
+// alertPeriods returns when the alert affects service. GTFS Realtime split
+// active_period into impact_period and communication_period; feeds that haven't
+// migrated still only send active_period.
+func alertPeriods(alert *pb.Alert) []*pb.TimeRange {
+	if p := alert.GetImpactPeriod(); len(p) > 0 {
+		return p
+	}
+	if p := alert.GetCommunicationPeriod(); len(p) > 0 {
+		return p
+	}
+	return alert.GetActivePeriod() //nolint:staticcheck // deprecated, but still what older feeds send
+}
+
+// alertWindow returns the earliest start and latest end across the alert's
+// periods. Either is nil if no period sets it.
+func alertWindow(alert *pb.Alert) (startsAt, endsAt *time.Time) {
+	for _, p := range alertPeriods(alert) {
+		if s := p.GetStart(); s > 0 {
+			t := time.Unix(int64(s), 0)
+			if startsAt == nil || t.Before(*startsAt) {
+				startsAt = &t
+			}
+		}
+		if e := p.GetEnd(); e > 0 {
+			t := time.Unix(int64(e), 0)
+			if endsAt == nil || t.After(*endsAt) {
+				endsAt = &t
+			}
+		}
+	}
+	return startsAt, endsAt
 }
