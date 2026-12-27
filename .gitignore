@@ -4,9 +4,14 @@ cmd/cupola/frontend/js/vendor/
 data/
 *.log
 *local.config.yaml
+*local.test.config.yaml
 
-# Claude Code
-/.claude/worktrees/
-/.claude/settings.local.json
-CLAUDE.local.md
+# Agent memory and local agent config: never committed (scripts/check-tracked-files.sh)
 /memory/
+MEMORY.md
+.claude/
+CLAUDE.local.md
+
+# Local environment and OS files
+.env
+.DS_Store

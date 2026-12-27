@@ -1,7 +1,8 @@
+# Copy to local.test.config.yaml (gitignored) and fill in your own values.
 location:
   name: "Home"
-  lat: 43.45
-  lon: -80.49
+  lat: 43.65
+  lon: -79.38
   country_code: "CA"
   timezone: "America/Toronto"
 
@@ -20,7 +21,7 @@ tiles:
 collectors:
   weather_ecowitt:
     enabled: true
-    url: "http://ecowitt.ktc1.net.faltung.ca"
+    url: "http://ecowitt.example.lan"
     poll_interval: 60s
 
   weather_envcanada:
@@ -55,7 +56,7 @@ collectors:
 
   aircraft_dump1090:
     enabled: true
-    url: "http://adsb.ktc1.net.faltung.ca/tar1090"
+    url: "http://adsb.example.lan/tar1090"
     poll_interval: 5s
     radius_km: 250
 
@@ -100,7 +101,7 @@ collectors:
 
   waste_collection:
     enabled: true
-    data_path: "data/kitchener_waste_collection_zone_b1_thursdays_2026.json"
+    data_path: "data/waste_collection.json"
     week_start: sunday
 
   imap:

@@ -19,12 +19,12 @@ type HomeCamera struct {
 }
 
 type HomeSensor struct {
-	ID        string     `json:"id"`
-	Name      string     `json:"name"`
-	Type      string     `json:"type"`
-	Value     any        `json:"value"`
-	Unit      *string    `json:"unit,omitempty"`
-	UpdatedAt time.Time  `json:"updated_at"`
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	Type      string    `json:"type"`
+	Value     any       `json:"value"`
+	Unit      *string   `json:"unit,omitempty"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type PresenceEntry struct {
