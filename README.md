@@ -111,7 +111,7 @@ Runtime:
 
 Development:
 
-- Go 1.26 or newer as declared in `go.mod`.
+- Go 1.27 or newer as declared in `go.mod`.
 - `make`
 - `curl` for vendoring frontend libraries and screenshot profile seeding.
 - Node.js for frontend tests and screenshot capture.
