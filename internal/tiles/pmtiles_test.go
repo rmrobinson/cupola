@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/protomaps/go-pmtiles/pmtiles"
 )
 
 // buildServer answers 200 for the given build dates and status for all others.
@@ -60,14 +62,16 @@ func TestFindLatestSourceKey(t *testing.T) {
 }
 
 func TestFindLatestSourceKeyErrors(t *testing.T) {
-	for status, want := range map[int]string{
-		http.StatusNotFound:           "tiles.source_key",
-		http.StatusServiceUnavailable: "503",
+	for status, wants := range map[int][]string{
+		http.StatusNotFound:           {"tiles.source_key"},
+		http.StatusServiceUnavailable: {"tiles.source_key", "503"},
 	} {
 		srv := buildServer(t, status)
 		_, err := findLatestSourceKey(context.Background(), srv.URL, time.Now())
-		if err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("status %d: got error %v, want one containing %q", status, err, want)
+		for _, want := range wants {
+			if err == nil || !strings.Contains(err.Error(), want) {
+				t.Errorf("status %d: got error %v, want one containing %q", status, err, want)
+			}
 		}
 	}
 
@@ -91,5 +95,43 @@ func TestExtractFailureLeavesNoCache(t *testing.T) {
 	}
 	if len(entries) != 0 {
 		t.Errorf("files left behind: %v", entries)
+	}
+}
+
+func TestCheckCache(t *testing.T) {
+	const tileBytes = 100
+	complete := append(pmtiles.SerializeHeader(pmtiles.HeaderV3{
+		SpecVersion:    3,
+		TileDataOffset: pmtiles.HeaderV3LenBytes,
+		TileDataLength: tileBytes,
+	}), make([]byte, tileBytes)...)
+
+	tests := []struct {
+		name    string
+		content []byte // nil means no file
+		want    string
+	}{
+		{"missing", nil, "absent"},
+		{"empty", []byte{}, "incomplete"},
+		{"interrupted extraction with blank header", make([]byte, len(complete)), "invalid"},
+		{"truncated", complete[:len(complete)-1], "incomplete"},
+		{"complete", complete, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "local.pmtiles")
+			if tt.content != nil {
+				if err := os.WriteFile(path, tt.content, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			got, err := checkCache(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
 	}
 }

@@ -3,6 +3,7 @@ package tiles
 import (
 	"context"
 	"fmt"
+	"io"
 	"log"
 	"math"
 	"net/http"
@@ -23,13 +24,17 @@ type Handler struct {
 	cachePath string // absolute path to the .pmtiles file, for direct serving
 }
 
-// New creates a tile Handler. If cachePath does not exist, it synchronously
-// extracts a region from build.protomaps.com before returning — expect this
+// New creates a tile Handler. If cachePath does not exist or is not a complete
+// pmtiles file, it synchronously extracts a region from build.protomaps.com before returning — expect this
 // to take a few minutes on first run. sourceKey is the remote filename
 // (e.g. "20251215.pmtiles"); if empty, the latest available build is
 // discovered automatically.
 func New(ctx context.Context, cachePath string, lat, lon, radiusKM float64, sourceKey string) (*Handler, error) {
-	if _, err := os.Stat(cachePath); os.IsNotExist(err) {
+	reason, err := checkCache(cachePath)
+	if err != nil {
+		return nil, fmt.Errorf("tiles cache: %w", err)
+	}
+	if reason != "" {
 		if sourceKey == "" {
 			log.Printf("[tiles] discovering latest Protomaps build…")
 			var err error
@@ -38,7 +43,7 @@ func New(ctx context.Context, cachePath string, lat, lon, radiusKM float64, sour
 				return nil, fmt.Errorf("tiles discover: %w", err)
 			}
 		}
-		log.Printf("[tiles] cache absent — extracting %s (this may take several minutes)...", sourceKey)
+		log.Printf("[tiles] cache %s — extracting %s (this may take several minutes)...", reason, sourceKey)
 		if err := extract(ctx, protomapsURL, cachePath, lat, lon, radiusKM, sourceKey); err != nil {
 			return nil, fmt.Errorf("tiles extract: %w", err)
 		}
@@ -63,6 +68,40 @@ func New(ctx context.Context, cachePath string, lat, lon, radiusKM float64, sour
 	server.Start()
 
 	return &Handler{server: server, tileName: tileName, cachePath: absCachePath}, nil
+}
+
+// checkCache returns why the file at path cannot be used as the tile cache, or
+// "" if it can. It checks the header and size, not the tiles themselves: a
+// partly extracted file has a blank header.
+func checkCache(path string) (reason string, err error) {
+	f, err := os.Open(path)
+	if os.IsNotExist(err) {
+		return "absent", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = f.Close() }()
+
+	info, err := f.Stat()
+	if err != nil {
+		return "", err
+	}
+	if info.Size() < pmtiles.HeaderV3LenBytes {
+		return "incomplete", nil
+	}
+	buf := make([]byte, pmtiles.HeaderV3LenBytes)
+	if _, err := io.ReadFull(f, buf); err != nil {
+		return "", err
+	}
+	header, err := pmtiles.DeserializeHeader(buf)
+	if err != nil {
+		return "invalid", nil
+	}
+	if uint64(info.Size()) < header.TileDataOffset+header.TileDataLength {
+		return "incomplete", nil
+	}
+	return "", nil
 }
 
 // ServeFile serves the raw .pmtiles file with HTTP range-request support,
@@ -109,7 +148,7 @@ func findLatestSourceKey(ctx context.Context, baseURL string, now time.Time) (st
 		}
 	}
 	if lastErr != nil {
-		return "", fmt.Errorf("no Protomaps build found in the last %d days, last error: %w", buildLookbackDays, lastErr)
+		return "", fmt.Errorf("no Protomaps build found in the last %d days; set tiles.source_key in config to override (last error: %w)", buildLookbackDays, lastErr)
 	}
 	return "", fmt.Errorf("no Protomaps build found in the last %d days; set tiles.source_key in config to override", buildLookbackDays)
 }
