@@ -78,7 +78,7 @@ This means only one IMAP connection and credential is needed per site, regardles
 On startup, the backend checks for a `.pmtiles` file in the configured data directory. If absent:
 
 1. Derive a bounding box from the configured `lat`/`lon` plus `tiles_radius_km` (default: 50 km)
-2. Fetch a tile extract from `api.protomaps.com` for that bounding box
+2. Fetch a tile extract from the latest daily build on `build.protomaps.com` for that bounding box (set `tiles.source_key` to use a specific build)
 3. Save the file to disk (e.g. `data/tiles/local.pmtiles`)
 4. Serve tiles via the built-in HTTP handler at `GET /tiles/{z}/{x}/{y}`
 
